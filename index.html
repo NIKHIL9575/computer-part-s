@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconIQ 3D — Computer Parts Identification Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Ambient Background Layers -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+
+  <!-- Local file:// protocol warning (hidden when served over HTTP) -->
+  <div id="protocol-banner" class="protocol-banner hidden" role="alert">
+    <strong>Local Server Required for ES Modules &amp; GLB Loading:</strong>
+    Run <code>npx serve .</code> or <code>python -m http.server</code> in this folder and open
+    <code>http://localhost:8000</code>.
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <button id="brand-home-btn" class="brand" type="button" title="Return to Main Menu">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-title">SiliconIQ <span class="accent-tag">3D</span></span>
+        <span class="brand-sub">Hardware Identification Lab</span>
+      </span>
+    </button>
+
+    <div class="topbar-actions">
+      <button id="exit-quiz-btn" class="btn-ghost hidden" type="button">
+        <span>← Lobby</span>
+      </button>
+      <button id="open-leaderboard-btn" class="btn-ghost" type="button">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </svg>
+        <span>Leaderboard</span>
+      </button>
+      <button id="sound-toggle-btn" class="btn-icon" type="button" title="Toggle Sound Effects" aria-pressed="true">
+        <svg id="sound-on-icon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="sound-off-icon" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================== VIEW 1: START / LOBBY ==================== -->
+    <section id="view-start" class="view active" aria-labelledby="hero-title">
+      <div class="hero-block">
+        <div class="hero-pill">
+          <span class="pulse-dot"></span>
+          <span>Interactive 3D GLB Hardware Arena</span>
+        </div>
+        <h1 id="hero-title" class="hero-title">
+          Master PC Hardware in <span class="gradient-text">Real-Time 3D</span>
+        </h1>
+        <p class="hero-desc">
+          Inspect realistic 3D computer components from every angle. Drag to orbit, zoom in on
+          micro-circuitry, and beat the 15-second countdown to rack up speed bonuses.
+        </p>
+
+        <div class="player-bar">
+          <label for="player-name-input" class="player-label">Player Callsign</label>
+          <div class="player-input-wrap">
+            <input
+              id="player-name-input"
+              type="text"
+              maxlength="18"
+              placeholder="Enter callsign (e.g. CyberTech)"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <!-- Easy Mode -->
+        <article class="mode-card mode-easy" data-mode="easy">
+          <div class="mode-card-top">
+            <span class="mode-badge">Easy Mode</span>
+            <span class="mode-count">5 Components</span>
+          </div>
+          <h2 class="mode-title">Core &amp; Peripherals</h2>
+          <p class="mode-summary">
+            Essential desktop building blocks and everyday external hardware devices.
+          </p>
+          <ul class="mode-meta">
+            <li>15s timer per component</li>
+            <li>10 pts + up to 15 speed bonus</li>
+          </ul>
+          <button class="btn-primary start-mode-btn" data-mode="easy" type="button">
+            <span>Launch Easy</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </article>
+
+        <!-- Medium Mode -->
+        <article class="mode-card mode-medium" data-mode="medium">
+          <div class="mode-card-top">
+            <span class="mode-badge">Medium Mode</span>
+            <span class="mode-count">5 Components</span>
+          </div>
+          <h2 class="mode-title">System Architecture</h2>
+          <p class="mode-summary">
+            Internal PC tower powerhouses, storage media, and expansion boards.
+          </p>
+          <ul class="mode-meta">
+            <li>15s timer per component</li>
+            <li>10 pts + up to 15 speed bonus</li>
+          </ul>
+          <button class="btn-primary start-mode-btn" data-mode="medium" type="button">
+            <span>Launch Medium</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </article>
+
+        <!-- Hard Mode -->
+        <article class="mode-card mode-hard" data-mode="hard">
+          <div class="mode-card-top">
+            <span class="mode-badge">Hard Mode</span>
+            <span class="mode-count">5 Components</span>
+          </div>
+          <h2 class="mode-title">Board Micro-Details</h2>
+          <p class="mode-summary">
+            Precision motherboard slots, power delivery stages, and board-level interfaces.
+          </p>
+          <ul class="mode-meta">
+            <li>15s timer per component</li>
+            <li>10 pts + up to 15 speed bonus</li>
+          </ul>
+          <button class="btn-primary start-mode-btn" data-mode="hard" type="button">
+            <span>Launch Hard</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </article>
+      </div>
+
+      <div class="lobby-footer">
+        <div class="feature-chip">
+          <strong>360° GLB Inspection</strong> — Orbit, zoom &amp; snap to Front/Top/Side angles
+        </div>
+        <div class="feature-chip">
+          <strong>Speed Scoring</strong> — 10 base pts + 1 bonus pt per second remaining
+        </div>
+        <div class="feature-chip">
+          <strong>Local Leaderboard</strong> — Top runs saved automatically in browser
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: QUIZ GAMEPLAY ==================== -->
+    <section id="view-quiz" class="view hidden" aria-label="Quiz Arena">
+      <!-- Top Quiz HUD -->
+      <div class="quiz-hud">
+        <div class="hud-left">
+          <span id="hud-mode-badge" class="hud-mode-badge">EASY</span>
+          <div class="progress-block">
+            <div class="progress-text">
+              <span>Component <strong id="hud-q-current">1</strong> of <strong id="hud-q-total">5</strong></span>
+              <span id="hud-streak" class="streak-pill hidden">🔥 0 Streak</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill" style="width: 20%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-box">
+            <span class="score-label">SCORE</span>
+            <span id="hud-score" class="score-value">0</span>
+            <span id="hud-score-delta" class="score-delta hidden">+0</span>
+          </div>
+
+          <div id="timer-ring-box" class="timer-box" aria-live="polite">
+            <svg class="timer-svg" viewBox="0 0 48 48">
+              <circle class="timer-bg" cx="24" cy="24" r="20" />
+              <circle id="timer-progress-circle" class="timer-fg" cx="24" cy="24" r="20" />
+            </svg>
+            <span id="hud-timer-text" class="timer-text">15</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split Stage: Large 3D Viewer + MCQ Panel -->
+      <div class="quiz-stage">
+        <!-- 3D Model Viewer Panel -->
+        <div class="viewer-card">
+          <div id="viewer-container" class="viewer-container">
+            <canvas id="three-canvas"></canvas>
+
+            <!-- Loading State Overlay -->
+            <div id="viewer-loader" class="viewer-loader">
+              <div class="spinner"></div>
+              <span id="viewer-loader-text">Loading 3D Hardware Model...</span>
+            </div>
+
+            <!-- Error Fallback Overlay -->
+            <div id="viewer-error" class="viewer-error hidden">
+              <p>Could not load 3D model asset.</p>
+              <button id="retry-model-btn" class="btn-ghost" type="button">Retry Load</button>
+            </div>
+
+            <!-- Top Overlay Controls -->
+            <div class="viewer-overlay-top">
+              <div class="viewer-hint">
+                <span>Drag to rotate</span>
+                <span class="dot-sep">•</span>
+                <span>Scroll to zoom</span>
+              </div>
+              <div class="viewer-quick-btns">
+                <button id="toggle-autorotate-btn" class="hud-btn active" type="button" title="Toggle Auto-Rotate">
+                  Auto-Spin
+                </button>
+                <button id="reset-camera-btn" class="hud-btn" type="button" title="Reset Camera (R)">
+                  Reset (R)
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom Camera Angles & Zoom Dock -->
+            <div class="viewer-overlay-bottom">
+              <div class="angle-presets" role="group" aria-label="Camera Viewing Angles">
+                <button class="angle-btn active" data-angle="iso" type="button">Iso</button>
+                <button class="angle-btn" data-angle="front" type="button">Front</button>
+                <button class="angle-btn" data-angle="top" type="button">Top</button>
+                <button class="angle-btn" data-angle="side" type="button">Side</button>
+                <button class="angle-btn" data-angle="bottom" type="button">Bottom</button>
+              </div>
+              <div class="zoom-controls" role="group" aria-label="Zoom Controls">
+                <button id="zoom-out-btn" class="zoom-btn" type="button" title="Zoom Out">−</button>
+                <button id="zoom-in-btn" class="zoom-btn" type="button" title="Zoom In">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Controls & Explanation Panel -->
+        <aside class="quiz-panel">
+          <div class="question-header">
+            <span class="question-kicker">INSPECT &amp; IDENTIFY</span>
+            <h2 class="question-title">Which computer hardware component is shown in 3D?</h2>
+          </div>
+
+          <div id="options-list" class="options-list" role="radiogroup" aria-label="Answer Choices">
+            <!-- Injected dynamically by main.js -->
+          </div>
+
+          <!-- Feedback & Educational Explanation Box -->
+          <div id="feedback-card" class="feedback-card hidden" aria-live="polite">
+            <div class="feedback-header">
+              <span id="feedback-status-badge" class="feedback-badge">Correct!</span>
+              <span id="feedback-points-pill" class="points-pill">+10 pts</span>
+            </div>
+            <p id="feedback-answer-line" class="feedback-answer-line"></p>
+            <p id="feedback-explanation" class="feedback-explanation"></p>
+            <div class="feedback-tip">
+              <span class="tip-label">3D Inspection Clue:</span>
+              <span id="feedback-clue"></span>
+            </div>
+            <button id="next-question-btn" class="btn-primary next-btn" type="button">
+              <span>Next Component</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESULTS ==================== -->
+    <section id="view-results" class="view hidden" aria-labelledby="results-title">
+      <div class="results-layout">
+        <div class="results-hero-card">
+          <div id="rating-badge" class="rating-badge">S-RANK</div>
+          <h2 id="results-title" class="results-title">Hardware Master</h2>
+          <p id="results-subtitle" class="results-subtitle">
+            Outstanding spatial recognition and hardware knowledge!
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat-tile stat-accent">
+              <span class="stat-label">Total Score</span>
+              <span id="res-total-score" class="stat-val">0</span>
+              <span id="res-score-breakdown" class="stat-sub">0 base + 0 bonus</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Accuracy</span>
+              <span id="res-accuracy" class="stat-val">0%</span>
+              <span id="res-mode-label" class="stat-sub">Easy Mode</span>
+            </div>
+            <div class="stat-tile stat-correct">
+              <span class="stat-label">Correct</span>
+              <span id="res-correct" class="stat-val">0</span>
+              <span class="stat-sub">Identified</span>
+            </div>
+            <div class="stat-tile stat-wrong">
+              <span class="stat-label">Incorrect</span>
+              <span id="res-incorrect" class="stat-val">0</span>
+              <span class="stat-sub">Missed / Timeout</span>
+            </div>
+          </div>
+
+          <div class="results-actions">
+            <button id="play-again-btn" class="btn-primary" type="button">
+              <span>Play Again</span>
+            </button>
+            <button id="change-mode-btn" class="btn-secondary" type="button">
+              <span>Switch Difficulty</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="results-details-col">
+          <!-- Question Breakdown -->
+          <div class="panel-card">
+            <h3 class="panel-heading">Component Breakdown</h3>
+            <ul id="results-breakdown-list" class="breakdown-list">
+              <!-- Injected dynamically -->
+            </ul>
+          </div>
+
+          <!-- Top Leaderboard Snapshot -->
+          <div class="panel-card">
+            <div class="panel-heading-row">
+              <h3 class="panel-heading">Mode Leaderboard</h3>
+              <button id="results-full-lb-btn" class="link-btn" type="button">View All →</button>
+            </div>
+            <div id="results-leaderboard-mini" class="mini-lb">
+              <!-- Injected dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== LEADERBOARD MODAL ==================== -->
+  <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="lb-modal-title" class="modal-title">Hall of Silicon</h2>
+          <p class="modal-sub">Top scores saved locally in your browser</p>
+        </div>
+        <button id="close-leaderboard-btn" class="btn-icon" type="button" aria-label="Close Leaderboard">
+          ✕
+        </button>
+      </div>
+
+      <div class="lb-tabs" role="tablist">
+        <button class="lb-tab active" data-filter="all" type="button">All Modes</button>
+        <button class="lb-tab" data-filter="easy" type="button">Easy</button>
+        <button class="lb-tab" data-filter="medium" type="button">Medium</button>
+        <button class="lb-tab" data-filter="hard" type="button">Hard</button>
+      </div>
+
+      <div class="lb-table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Mode</th>
+              <th>Score</th>
+              <th>Accuracy</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="lb-table-body">
+            <!-- Injected dynamically -->
+          </tbody>
+        </table>
+        <div id="lb-empty-state" class="lb-empty hidden">
+          No recorded missions yet for this category. Complete a round to claim the #1 spot!
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="clear-lb-btn" class="btn-danger-ghost" type="button">Clear Leaderboard</button>
+        <button id="lb-done-btn" class="btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
